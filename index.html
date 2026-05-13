@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockSight - Market Dashboard & Predictor</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Embedded Full CSS for layout fidelity -->
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --positive: #10b981;
+            --negative: #ef4444;
+            --glass-blur: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body.dark-theme {
+            background: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .search-container {
+            position: relative;
+            width: 300px;
+        }
+
+        #tickerSearch {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: rgba(15, 23, 42, 0.8);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        #tickerSearch:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #1e293b;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-top: 5px;
+            z-index: 100;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .search-results.hidden {
+            display: none;
+        }
+
+        .search-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .search-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .stock-header h2 {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .stock-header h3 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+
+        .price-display {
+            margin: 20px 0;
+        }
+
+        #currentPrice {
+            font-size: 3rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+
+        .price-change {
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+
+        .positive { color: var(--positive); }
+        .negative { color: var(--negative); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .stat-box {
+            display: flex;
+            justify-content: space-between;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+        }
+
+        .stat-value {
+            font-weight: 600;
+        }
+
+        .prediction-box {
+            margin-top: 40px;
+            padding: 20px;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 12px;
+        }
+
+        .prediction-box h3 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .pred-price {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .pred-interval {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .pred-metrics {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .chart-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .tf-btn, .ct-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .tf-btn:hover, .ct-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tf-btn.active, .ct-btn.active {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        .chart-container {
+            flex: 1;
+            min-height: 400px;
+            position: relative;
+        }
+
+        .chart-container-volume {
+            height: 150px;
+            position: relative;
+            margin-top: 10px;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.hidden {
+            display: none;
+        }
+
+        .modal-content {
+            width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .modal-content input {
+            padding: 10px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .primary-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .secondary-btn {
+            background: transparent;
+            color: white;
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        body.light-theme {
+            --bg-color: #f8fafc;
+            --panel-bg: rgba(255, 255, 255, 0.7);
+            --border-color: rgba(0, 0, 0, 0.1);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --glass-blur: 10px;
+            background: linear-gradient(135deg, #e2e8f0 0%, #f8fafc 100%);
+            color: var(--text-primary);
+        }
+
+        body.light-theme .search-results,
+        body.light-theme #tickerSearch,
+        body.light-theme .modal-content input {
+            background: #ffffff;
+            color: var(--text-primary);
+        }
+
+        body.light-theme .primary-btn,
+        body.light-theme .secondary-btn {
+            color: var(--text-primary);
+        }
+
+        body.light-theme .secondary-btn {
+            border-color: var(--border-color);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(128, 128, 128, 0.1);
+        }
+
+        .watchlist-dropdown {
+            position: relative;
+        }
+
+        .watchlist-content {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 10px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            width: 250px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 200;
+            backdrop-filter: blur(var(--glass-blur));
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .watchlist-item {
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+
+        .watchlist-item:hover {
+            background: rgba(128, 128, 128, 0.1);
+        }
+
+        .remove-star {
+            color: var(--text-secondary);
+        }
+
+        .remove-star:hover {
+            color: var(--negative);
+        }
+
+        .star-icon {
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.2s;
+            user-select: none;
+        }
+
+        .star-icon.active {
+            color: #f59e0b;
+        }
+
+        .gauge-container {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .gauge-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .gauge-track {
+            height: 8px;
+            background: rgba(128, 128, 128, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .gauge-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--negative), var(--positive));
+            border-radius: 4px;
+            transition: width 1s ease-out;
+            position: relative;
+        }
+        .gauge-fill::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: -2px;
+            bottom: -2px;
+            width: 4px;
+            background: white;
+            border-radius: 2px;
+            box-shadow: 0 0 4px rgba(0,0,0,0.5);
+        }
+
+        .news-section {
+            margin-top: 20px;
+        }
+
+        .news-section h2 {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+
+        .news-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .news-card {
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: rgba(128, 128, 128, 0.05);
+            transition: transform 0.2s, background 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            text-decoration: none;
+        }
+
+        .news-card:hover {
+            transform: translateY(-2px);
+            background: rgba(128, 128, 128, 0.1);
+        }
+
+        .news-title {
+            font-weight: 500;
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .news-card:hover .news-title {
+            color: var(--accent-color);
+        }
+
+        .news-meta {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+    </style>
+    <!-- Chart.js & Plugins -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial"></script>
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <header class="top-nav">
+            <div class="logo">
+                <span class="logo-icon">📈</span>
+                <h1>StockSight</h1>
+            </div>
+            <div class="nav-right">
+                <span id="userGreeting" style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 500;" class="hidden">Hi, <strong id="greetingName" style="color:var(--text-primary);">User</strong></span>
+                <a href="/login" id="loginLink" class="nav-btn" style="text-decoration: none;">🔑 Sign In</a>
+                <button id="logoutBtn" class="nav-btn hidden" style="background:transparent; border:none; cursor:pointer;">🚪 Sign Out</button>
+                <a href="/portfolio" class="nav-btn" style="text-decoration: none;">💼 Portfolio</a>
+                <a href="/watchlist" class="nav-btn" style="text-decoration: none;">⭐ Watchlist</a>
+                <button id="themeToggleBtn" class="nav-btn theme-btn">🌙</button>
+                <div class="search-container">
+                    <input type="text" id="tickerSearch" placeholder="Search Indian stock (e.g. RELIANCE)..." autocomplete="off">
+                    <div class="search-results hidden" id="searchResults"></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="dashboard-grid">
+            <!-- Sidebar / Stats Panel -->
+            <aside class="stats-panel glass-panel">
+                <div class="stock-header">
+                    <h2><span id="stockName">Loading...</span> <span id="starBtn" class="star-icon" title="Add to Watchlist">☆</span></h2>
+                    <h3 id="stockTicker">--</h3>
+                </div>
+                <div class="price-display">
+                    <h1 id="currentPrice">$--</h1>
+                    <div class="price-change" id="priceChange">
+                        <span id="changeValue">--</span> (<span id="changePct">--</span>)
+                    </div>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <span class="stat-label">Market Cap</span>
+                        <span class="stat-value" id="marketCap">--</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">52W High</span>
+                        <span class="stat-value" id="high52">--</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">52W Low</span>
+                        <span class="stat-value" id="low52">--</span>
+                    </div>
+                </div>
+
+                <div class="gauge-container">
+                    <div class="gauge-labels">
+                        <span id="gaugeLow">--</span>
+                        <span>52W Range</span>
+                        <span id="gaugeHigh">--</span>
+                    </div>
+                    <div class="gauge-track">
+                        <div class="gauge-fill" id="gaugeFill"></div>
+                    </div>
+                </div>
+
+                <div class="prediction-box">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <h3 style="font-size: 0.95rem; font-weight: 700; margin: 0;">ML Prediction (Next Day)</h3>
+                        <select id="modelSelector" style="padding: 4px 6px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); color: white; border-radius: 4px; outline: none; font-size: 0.75rem; font-family: 'Inter', sans-serif; cursor: pointer;">
+                            <option value="linear_regression">Linear Regression</option>
+                            <option value="random_forest">Random Forest</option>
+                            <option value="xgboost">XGBoost / GBDT</option>
+                        </select>
+                    </div>
+                    <div class="pred-price" id="predictedPrice">--</div>
+                    <div class="pred-interval" id="predInterval">Interval: -- to --</div>
+                    <div class="pred-metrics">
+                        <span>MAE: <span id="predMae">--</span></span>
+                        <span>R²: <span id="predR2">--</span></span>
+                    </div>
+                </div>
+                <button id="setAlertBtn" class="primary-btn" style="width: 100%; margin-top: 15px; display: flex; align-items: center; justify-content: center; gap: 8px;">🔔 Set Price Alert</button>
+            </aside>
+
+            <!-- Main Chart Area -->
+            <section class="chart-section glass-panel">
+                <div class="chart-controls">
+                    <div class="timeframe-selector">
+                        <button class="tf-btn" data-period="1w">1W</button>
+                        <button class="tf-btn" data-period="1m">1M</button>
+                        <button class="tf-btn" data-period="3m">3M</button>
+                        <button class="tf-btn active" data-period="1y">1Y</button>
+                        <button class="tf-btn" data-period="5y">5Y</button>
+                    </div>
+                    <div class="chart-type-selector">
+                        <button class="ct-btn active" data-type="candlestick">Candle</button>
+                        <button class="ct-btn" data-type="line">Line</button>
+                        <button class="ct-btn" id="exportCsvBtn">📥 Export CSV</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="mainChart"></canvas>
+                </div>
+                <div class="chart-container-volume">
+                    <canvas id="volumeChart"></canvas>
+                </div>
+
+                <!-- Technical Indicators separate panels -->
+                <div class="chart-container-indicator" style="height: 180px; position: relative; margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                    <h4 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600;">Bollinger Bands (20, 2)</h4>
+                    <canvas id="bbChart"></canvas>
+                </div>
+
+                <div class="chart-container-indicator" style="height: 150px; position: relative; margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                    <h4 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600;">RSI (14)</h4>
+                    <canvas id="rsiChart"></canvas>
+                </div>
+
+                <div class="chart-container-indicator" style="height: 180px; position: relative; margin-top: 25px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                    <h4 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; font-weight: 600;">MACD (12, 26, 9)</h4>
+                    <canvas id="macdChart"></canvas>
+                </div>
+
+                <!-- Backtesting Strategy Engine Section -->
+                <div class="backtest-section" style="margin-top: 35px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                        <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin: 0;">📊 Backtesting Strategy Engine</h3>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <select id="backtestStrategy" style="padding: 8px 12px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); color: white; border-radius: 6px; outline: none; font-family: 'Inter', sans-serif; font-size: 0.85rem; cursor: pointer;">
+                                <option value="sma_crossover">SMA Crossover (Golden Cross)</option>
+                                <option value="rsi_breakout">RSI Breakout (&lt;30 Buy, &gt;70 Sell)</option>
+                            </select>
+                            <button id="runBacktestBtn" class="primary-btn" style="height: 36px; padding: 0 15px; font-size: 0.85rem; font-weight: 600;">Run Simulator</button>
+                        </div>
+                    </div>
+                    
+                    <div id="backtestResults" class="hidden" style="margin-top: 15px;">
+                        <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                            <div class="stat-box" style="padding: 12px 15px;">
+                                <span class="stat-label">Initial Capital</span>
+                                <span class="stat-value" id="btInitial" style="font-size:1.15rem;">₹1,00,000.00</span>
+                            </div>
+                            <div class="stat-box" style="padding: 12px 15px;">
+                                <span class="stat-label">Ending Capital</span>
+                                <span class="stat-value" id="btFinal" style="font-size:1.15rem;">--</span>
+                            </div>
+                            <div class="stat-box" style="padding: 12px 15px;">
+                                <span class="stat-label">Total Return</span>
+                                <span class="stat-value" id="btReturn" style="font-size:1.15rem;">--</span>
+                            </div>
+                            <div class="stat-box" style="padding: 12px 15px;">
+                                <span class="stat-label">Total Trades</span>
+                                <span class="stat-value" id="btTrades" style="font-size:1.15rem;">--</span>
+                            </div>
+                            <div class="stat-box" style="padding: 12px 15px;">
+                                <span class="stat-label">Win Rate</span>
+                                <span class="stat-value" id="btWinRate" style="font-size:1.15rem;">--</span>
+                            </div>
+                        </div>
+                        
+                        <div class="chart-container-indicator" style="height: 200px; position: relative; margin-bottom: 20px;">
+                            <h4 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px; font-weight: 600;">Strategy Account Equity Curve</h4>
+                            <canvas id="btChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Price Alert Modal -->
+                <div id="alertModal" class="modal hidden">
+                    <div class="modal-content glass-panel" style="width: 350px;">
+                        <h3 style="font-size:1.2rem; font-weight:700; margin-bottom:15px;">Set Price Alert</h3>
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                <label style="font-size: 0.8rem; color: var(--text-secondary);">Condition</label>
+                                <select id="alertCondition" style="padding: 10px; background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border-color); color: white; border-radius: 6px; outline: none; font-family: 'Inter', sans-serif;">
+                                    <option value="ABOVE">Price Goes ABOVE</option>
+                                    <option value="BELOW">Price Goes BELOW</option>
+                                </select>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                <label style="font-size: 0.8rem; color: var(--text-secondary);">Target Price (₹)</label>
+                                <input type="number" id="alertTargetPrice" step="any" required placeholder="e.g. 1450">
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 4px;">
+                                <label style="font-size: 0.8rem; color: var(--text-secondary);">Your Email Address</label>
+                                <input type="email" id="alertEmail" required placeholder="e.g. you@example.com">
+                            </div>
+                            <div class="modal-actions" style="margin-top: 10px;">
+                                <button id="saveAlertBtn" class="primary-btn">Save Alert</button>
+                                <button id="closeAlertBtn" class="secondary-btn">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <section class="news-section glass-panel">
+            <h2>Recent News</h2>
+            <div class="news-grid" id="newsGrid">
+                <div class="news-loading">Loading news...</div>
+            </div>
+        </section>
+    </div>
+    
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
